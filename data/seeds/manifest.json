@@ -1,0 +1,12 @@
+{
+  "manifest_version": "1.0.0",
+  "description": "Ahara initial seed manifest. Real sourced entries and synthetic demo fixtures are strictly separated.",
+  "datasets": [
+    {
+      "id": "ahara-demo-fixtures-v1",
+      "file": "demo_catalog.json",
+      "is_synthetic_demo": true,
+      "notes": "Synthetic demonstration entries for development and testing. Not clinical or dietary advice."
+    }
+  ]
+}

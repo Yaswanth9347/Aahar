@@ -1,0 +1,27 @@
+{
+  "compilerOptions": {
+    "target": "ES2020",
+    "useDefineForClassFields": true,
+    "lib": ["ES2020", "DOM", "DOM.Iterable"],
+    "module": "ESNext",
+    "skipLibCheck": true,
+    "moduleResolution": "bundler",
+    "allowImportingTsExtensions": true,
+    "isolatedModules": true,
+    "moduleDetection": "force",
+    "noEmit": true,
+    "jsx": "react-jsx",
+    "strict": true
+  },
+  "include": ["src"],
+  "exclude": [
+    "src/lib/db.ts",
+    "src/pages/FoodsPage.tsx",
+    "src/pages/AskPage.tsx",
+    "src/pages/ReportsPage.tsx",
+    "src/pages/ContributePage.tsx",
+    "src/pages/AdminPage.tsx",
+    "src/pages/PublicModulePage.tsx",
+    "src/pages/TribalModulePage.tsx"
+  ]
+}

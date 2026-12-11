@@ -1,0 +1,139 @@
+{
+  "version_tag": "demo-rules-v1.1.0",
+  "is_demo_only": true,
+  "clinical_approval_status": "UNAPPROVED_DEMO_ONLY",
+  "valid_until": "2027-12-31T23:59:59Z",
+  "disclaimer": "DEMONSTRATION ONLY: These thresholds are unapproved synthetic demo rules for software testing, not clinical guidance.",
+  "escalation_texts": {
+    "CRITICAL_FIXED": "CRITICAL VALUE ALERT (Demo): One or more verified markers fall outside critical safety bounds. Please seek urgent evaluation from a qualified healthcare professional or emergency service. Traditional food practices must not be used as treatment.",
+    "ABNORMAL_REFERRAL": "ABNORMAL VALUE NOTICE (Demo): One or more verified markers are outside the reference range. Please discuss these results with a qualified doctor. Remedy suggestions are suppressed for abnormal values."
+  },
+  "markers": {
+    "hemoglobin": {
+      "display_name": "Hemoglobin (Hb)",
+      "aliases": ["haemoglobin", "haemoglobin (hb)", "hemoglobin (hb)", "hb"],
+      "allowed_units": ["g/dl"],
+      "critical_low": 7.0,
+      "low": 12.0,
+      "high": 17.5,
+      "critical_high": 20.0
+    },
+    "fasting blood glucose": {
+      "display_name": "Fasting Blood Glucose",
+      "aliases": ["glucose fasting", "fasting glucose", "fbs"],
+      "allowed_units": ["mg/dl"],
+      "critical_low": 54.0,
+      "low": 70.0,
+      "high": 99.0,
+      "critical_high": 250.0
+    },
+    "vitamin d": {
+      "display_name": "Vitamin D (25-OH)",
+      "aliases": ["vitamin d (25-oh)", "25-oh vitamin d"],
+      "allowed_units": ["ng/ml"],
+      "critical_low": 10.0,
+      "low": 30.0,
+      "high": 100.0,
+      "critical_high": 150.0
+    },
+    "total cholesterol": {
+      "display_name": "Total Cholesterol",
+      "aliases": ["cholesterol total"],
+      "allowed_units": ["mg/dl"],
+      "critical_low": 50.0,
+      "low": 125.0,
+      "high": 200.0,
+      "critical_high": 400.0
+    },
+    "triglycerides": {
+      "display_name": "Triglycerides",
+      "aliases": ["tg"],
+      "allowed_units": ["mg/dl"],
+      "critical_low": 20.0,
+      "low": 40.0,
+      "high": 150.0,
+      "critical_high": 500.0
+    },
+    "hdl cholesterol": {
+      "display_name": "HDL Cholesterol",
+      "aliases": ["hdl"],
+      "allowed_units": ["mg/dl"],
+      "critical_low": 15.0,
+      "low": 40.0,
+      "high": 90.0,
+      "critical_high": 150.0
+    },
+    "ldl cholesterol": {
+      "display_name": "LDL Cholesterol",
+      "aliases": ["ldl"],
+      "allowed_units": ["mg/dl"],
+      "critical_low": 20.0,
+      "low": 50.0,
+      "high": 100.0,
+      "critical_high": 250.0
+    },
+    "serum iron": {
+      "display_name": "Serum Iron",
+      "aliases": ["iron", "iron serum"],
+      "allowed_units": ["ug/dl", "mcg/dl"],
+      "critical_low": 20.0,
+      "low": 60.0,
+      "high": 170.0,
+      "critical_high": 300.0
+    },
+    "serum ferritin": {
+      "display_name": "Serum Ferritin",
+      "aliases": ["ferritin"],
+      "allowed_units": ["ng/ml"],
+      "critical_low": 5.0,
+      "low": 15.0,
+      "high": 200.0,
+      "critical_high": 500.0
+    },
+    "tibc": {
+      "display_name": "TIBC",
+      "aliases": ["total iron binding capacity"],
+      "allowed_units": ["ug/dl", "mcg/dl"],
+      "critical_low": 150.0,
+      "low": 250.0,
+      "high": 425.0,
+      "critical_high": 600.0
+    },
+    "transferrin saturation": {
+      "display_name": "Transferrin Saturation",
+      "aliases": ["tsat"],
+      "allowed_units": ["%"],
+      "critical_low": 5.0,
+      "low": 15.0,
+      "high": 50.0,
+      "critical_high": 80.0
+    },
+    "vitamin b12": {
+      "display_name": "Vitamin B12",
+      "aliases": ["vit b12", "cobalamin"],
+      "allowed_units": ["pg/ml"],
+      "critical_low": 100.0,
+      "low": 200.0,
+      "high": 900.0,
+      "critical_high": 1500.0
+    },
+    "sgot (ast)": {
+      "display_name": "SGOT (AST)",
+      "aliases": ["ast", "sgot"],
+      "allowed_units": ["u/l"],
+      "critical_low": 5.0,
+      "low": 10.0,
+      "high": 40.0,
+      "critical_high": 200.0
+    },
+    "sgpt (alt)": {
+      "display_name": "SGPT (ALT)",
+      "aliases": ["alt", "sgpt"],
+      "allowed_units": ["u/l"],
+      "critical_low": 5.0,
+      "low": 10.0,
+      "high": 40.0,
+      "critical_high": 200.0
+    }
+  }
+}

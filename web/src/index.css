@@ -1,0 +1,87 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    /* Light Theme — Botanical Frost */
+    --bg-app: #F5F7F2;
+    --bg-card: #FFFFFF;
+    --bg-muted: #EDF3EB;
+    --bg-sage: #DCEBDD;
+    --brand-forest: #245C46;
+    --brand-forest-btn: #245C46;
+    --brand-forest-hover: #1B4736;
+    --accent-terracotta: #BD6848;
+    --accent-gold: #D5A443;
+    --text-primary: #18332A;
+    --text-secondary: #52675A;
+    --border-color: #DDE5DB;
+    --status-success: #2E7D52;
+    --status-warning: #B7791F;
+    --status-error: #B42318;
+    --glass-bg: rgba(255, 255, 255, 0.72);
+    --glass-border: rgba(255, 255, 255, 0.75);
+    --glass-shadow: 0 8px 32px rgba(25, 65, 45, 0.06);
+    --glass-filter: blur(16px) saturate(125%);
+    color-scheme: light;
+  }
+
+  html.dark {
+    /* Dark Theme — Emerald Frost */
+    --bg-app: #101914;
+    --bg-card: #1A2821;
+    --bg-muted: #20342A;
+    --bg-sage: #254536;
+    --brand-forest: #6BBF97;
+    --brand-forest-btn: #286B51;
+    --brand-forest-hover: #318061;
+    --accent-terracotta: #DF8C6C;
+    --accent-gold: #E2B85D;
+    --text-primary: #E8F2EB;
+    --text-secondary: #A0B5A7;
+    --border-color: #30473A;
+    --status-success: #45A872;
+    --status-warning: #E0A23B;
+    --status-error: #F05248;
+    --glass-bg: rgba(26, 40, 33, 0.78);
+    --glass-border: rgba(160, 200, 175, 0.12);
+    --glass-shadow: 0 8px 32px rgba(0, 0, 0, 0.15);
+    --glass-filter: blur(16px) saturate(115%);
+    color-scheme: dark;
+  }
+
+  body {
+    background-color: var(--bg-app);
+    color: var(--text-primary);
+    font-family: 'Inter', 'Noto Sans', 'Noto Sans Devanagari', system-ui, -apple-system, sans-serif;
+    font-size: 15px;
+    line-height: 1.6;
+  }
+
+  h1, h2, h3, h4 {
+    font-family: 'Plus Jakarta Sans', 'Noto Sans', 'Noto Sans Devanagari', system-ui, sans-serif;
+    letter-spacing: -0.015em;
+  }
+}
+
+.glass-surface {
+  background-color: var(--bg-card);
+  border: 1px solid var(--border-color);
+  box-shadow: var(--glass-shadow);
+}
+
+@supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
+  .glass-surface {
+    background-color: var(--glass-bg);
+    backdrop-filter: var(--glass-filter);
+    -webkit-backdrop-filter: var(--glass-filter);
+    border: 1px solid var(--glass-border);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
