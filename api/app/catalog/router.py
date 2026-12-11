@@ -1,3 +1,4 @@
+import json
 from typing import Optional
 import uuid
 
@@ -11,7 +12,78 @@ from app.auth.deps import AuthenticatedUser, get_current_user, get_optional_user
 from app.core.config import get_settings
 from app.core.errors import AppError
 from app.db.session import get_db
-from app.providers.hf_datasets import fetch_hf_catalog_recipes
+from app.providers.hf_datasets import fetch_hf_catalog_recipes, get_cached_hf_recipe, hf_entry_uuid
+
+_HF_SOURCE_ID = str(uuid.uuid5(uuid.NAMESPACE_URL, "aahar-hf-dataset-source"))
+
+
+async def _resolve_entry_uuid(db: AsyncSession, entry_id: str) -> uuid.UUID:
+    """Resolve a UUID or hf-* recipe ID and ensure cached Hugging Face entries exist in knowledge_entries."""
+    cached = get_cached_hf_recipe(entry_id)
+    try:
+        resolved = uuid.UUID(entry_id)
+    except ValueError as exc:
+        if entry_id.startswith("hf-"):
+            resolved = hf_entry_uuid(entry_id)
+        else:
+            raise AppError(status_code=400, code="INVALID_ENTRY_ID", message="Invalid recipe ID.") from exc
+
+    if cached is not None:
+        exists = (
+            await db.execute(
+                text("SELECT 1 FROM public.knowledge_entries WHERE id = :id"),
+                {"id": str(resolved)},
+            )
+        ).first()
+        if not exists:
+            await db.execute(
+                text(
+                    """
+                    INSERT INTO public.sources
+                        (id, name, citation, url, provenance, license, permission_status, attribution, is_synthetic_demo)
+                    VALUES
+                        (:sid, :name, :citation, :url, :prov, :lic, 'permitted', :attr, false)
+                    ON CONFLICT (id) DO NOTHING
+                    """
+                ),
+                {
+                    "sid": _HF_SOURCE_ID,
+                    "name": "Hugging Face Dataset",
+                    "citation": cached.get("source_citation") or "Hugging Face Dataset",
+                    "url": "https://huggingface.co/datasets",
+                    "prov": "Hugging Face Dataset Viewer API",
+                    "lic": "Dataset License",
+                    "attr": cached.get("attribution") or "Hugging Face Dataset",
+                },
+            )
+            await db.execute(
+                text(
+                    """
+                    INSERT INTO public.knowledge_entries
+                        (id, slug, title, local_names, language, region, kind, summary, ingredients, method,
+                         media_attachments, source_id, attribution, review_status, is_restricted, is_current, is_synthetic_demo)
+                    VALUES
+                        (:id, :slug, :title, CAST(:local_names AS jsonb), :lang, :region, 'recipe', :summary,
+                         CAST(:ingredients AS jsonb), :method, CAST(:media AS jsonb), :sid, :attr, 'APPROVED', false, true, false)
+                    ON CONFLICT (id) DO NOTHING
+                    """
+                ),
+                {
+                    "id": str(resolved),
+                    "slug": cached.get("slug") or str(resolved),
+                    "title": cached.get("title") or "Dataset Recipe",
+                    "local_names": json.dumps(cached.get("local_names") or []),
+                    "lang": cached.get("language") or "en",
+                    "region": cached.get("region"),
+                    "summary": cached.get("summary") or "",
+                    "ingredients": json.dumps(cached.get("ingredients") or []),
+                    "method": cached.get("method"),
+                    "media": json.dumps(cached.get("media_attachments") or {}),
+                    "sid": _HF_SOURCE_ID,
+                    "attr": cached.get("attribution") or "Hugging Face Dataset",
+                },
+            )
+    return resolved
 
 router = APIRouter(tags=["catalog"])
 
@@ -51,6 +123,16 @@ async def list_foods(
         if kind:
             hf_items = [item for item in hf_items if item.get("kind") == kind]
         if hf_items:
+            ids = [item["id"] for item in hf_items]
+            like_rows = (
+                await db.execute(
+                    text("SELECT entry_id::text, count(*) AS cnt FROM public.recipe_likes WHERE entry_id::text = ANY(:ids) GROUP BY entry_id"),
+                    {"ids": ids},
+                )
+            ).mappings().all()
+            like_map = {r["entry_id"]: r["cnt"] for r in like_rows}
+            for item in hf_items:
+                item["like_count"] = like_map.get(item["id"], 0)
             return {"items": hf_items, "total": len(hf_items), "limit": limit, "offset": offset}
 
     filters = [ELIGIBLE_WHERE]
@@ -332,10 +414,11 @@ async def submit_correction(
 
 @router.post("/foods/{entry_id}/like")
 async def toggle_like_recipe(
-    entry_id: uuid.UUID,
+    entry_id: str,
     user: AuthenticatedUser = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ) -> dict:
+    resolved_id = await _resolve_entry_uuid(db, entry_id)
     await db.execute(
         text("INSERT INTO public.profiles (id, display_name) VALUES (:uid, :name) ON CONFLICT (id) DO NOTHING"),
         {"uid": str(user.user_id), "name": user.email or "User"},
@@ -343,37 +426,38 @@ async def toggle_like_recipe(
     existing = (
         await db.execute(
             text("SELECT 1 FROM public.recipe_likes WHERE user_id = :uid AND entry_id = :eid"),
-            {"uid": str(user.user_id), "eid": str(entry_id)},
+            {"uid": str(user.user_id), "eid": str(resolved_id)},
         )
     ).first()
     if existing:
         await db.execute(
             text("DELETE FROM public.recipe_likes WHERE user_id = :uid AND entry_id = :eid"),
-            {"uid": str(user.user_id), "eid": str(entry_id)},
+            {"uid": str(user.user_id), "eid": str(resolved_id)},
         )
         liked = False
     else:
         await db.execute(
             text("INSERT INTO public.recipe_likes (user_id, entry_id) VALUES (:uid, :eid) ON CONFLICT DO NOTHING"),
-            {"uid": str(user.user_id), "eid": str(entry_id)},
+            {"uid": str(user.user_id), "eid": str(resolved_id)},
         )
         liked = True
     await db.commit()
     count = (
         await db.execute(
             text("SELECT count(*) FROM public.recipe_likes WHERE entry_id = :eid"),
-            {"eid": str(entry_id)},
+            {"eid": str(resolved_id)},
         )
     ).scalar_one()
-    return {"entry_id": str(entry_id), "liked": liked, "like_count": count}
+    return {"entry_id": str(resolved_id), "liked": liked, "like_count": count}
 
 
 @router.post("/foods/{entry_id}/save")
 async def toggle_save_recipe(
-    entry_id: uuid.UUID,
+    entry_id: str,
     user: AuthenticatedUser = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ) -> dict:
+    resolved_id = await _resolve_entry_uuid(db, entry_id)
     await db.execute(
         text("INSERT INTO public.profiles (id, display_name) VALUES (:uid, :name) ON CONFLICT (id) DO NOTHING"),
         {"uid": str(user.user_id), "name": user.email or "User"},
@@ -381,23 +465,23 @@ async def toggle_save_recipe(
     existing = (
         await db.execute(
             text("SELECT 1 FROM public.saved_recipes WHERE user_id = :uid AND entry_id = :eid"),
-            {"uid": str(user.user_id), "eid": str(entry_id)},
+            {"uid": str(user.user_id), "eid": str(resolved_id)},
         )
     ).first()
     if existing:
         await db.execute(
             text("DELETE FROM public.saved_recipes WHERE user_id = :uid AND entry_id = :eid"),
-            {"uid": str(user.user_id), "eid": str(entry_id)},
+            {"uid": str(user.user_id), "eid": str(resolved_id)},
         )
         saved = False
     else:
         await db.execute(
             text("INSERT INTO public.saved_recipes (user_id, entry_id) VALUES (:uid, :eid) ON CONFLICT DO NOTHING"),
-            {"uid": str(user.user_id), "eid": str(entry_id)},
+            {"uid": str(user.user_id), "eid": str(resolved_id)},
         )
         saved = True
     await db.commit()
-    return {"entry_id": str(entry_id), "saved": saved}
+    return {"entry_id": str(resolved_id), "saved": saved}
 
 
 @router.get("/saved-recipes")

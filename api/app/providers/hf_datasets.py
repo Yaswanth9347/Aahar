@@ -1,12 +1,22 @@
 import ast
 import re
 from typing import Any, Dict, List, Optional, Tuple
+import uuid
 
 import httpx
 
 from app.core.config import Settings, get_settings
 
 _DATASET_SERVER_URL = "https://datasets-server.huggingface.co"
+_HF_RECIPE_CACHE: Dict[str, Dict[str, Any]] = {}
+
+
+def hf_entry_uuid(raw_id: str) -> uuid.UUID:
+    return uuid.uuid5(uuid.NAMESPACE_URL, f"aahar-hf:{raw_id}")
+
+
+def get_cached_hf_recipe(entry_id: str) -> Optional[Dict[str, Any]]:
+    return _HF_RECIPE_CACHE.get(entry_id)
 
 # Maps lab marker keywords to healthy search terms and nutrition scoring hints.
 _MARKER_NUTRITION_PROFILES: Tuple[Tuple[Tuple[str, ...], str, Dict[str, Any]], ...] = (
@@ -133,9 +143,12 @@ def _format_recipe_row(row: Dict[str, Any], dataset_name: str, row_idx: int) -> 
 
     summary_parts = [p for p in [desc, " | ".join(nutrition_bits)] if p]
     recipe_id = row.get("RecipeId") or row_idx
+    raw_id = f"hf-{int(recipe_id) if isinstance(recipe_id, (int, float)) else recipe_id}"
+    det_id = str(hf_entry_uuid(raw_id))
 
-    return {
-        "id": f"hf-{int(recipe_id) if isinstance(recipe_id, (int, float)) else recipe_id}",
+    item = {
+        "id": det_id,
+        "slug": raw_id,
         "title": title,
         "local_names": [],
         "region": str(row.get("RecipeCategory") or "Hugging Face Dataset"),
@@ -148,6 +161,9 @@ def _format_recipe_row(row: Dict[str, Any], dataset_name: str, row_idx: int) -> 
         "attribution": f"Dataset: {dataset_name}",
         "source_citation": f"Hugging Face Dataset ({dataset_name})",
     }
+    _HF_RECIPE_CACHE[det_id] = item
+    _HF_RECIPE_CACHE[raw_id] = item
+    return item
 
 
 async def fetch_hf_recipes_for_findings(
