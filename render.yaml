@@ -1,7 +1,9 @@
 services:
   - type: web
-    name: ahara-api
+    name: aahar-api
     runtime: python
+    region: singapore
+    plan: free
     rootDir: api
     buildCommand: pip install -e .
     startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
@@ -37,3 +39,23 @@ services:
         value: train
       - key: CORS_ALLOWED_ORIGINS
         sync: false
+
+  - type: web
+    name: aahar-web
+    runtime: static
+    rootDir: web
+    buildCommand: npm install && npm run build
+    staticPublishPath: dist
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html
+    envVars:
+      - key: VITE_API_BASE_URL
+        sync: false
+      - key: VITE_SUPABASE_URL
+        sync: false
+      - key: VITE_SUPABASE_ANON_KEY
+        sync: false
+      - key: VITE_DEMO_MODE
+        value: "false"
